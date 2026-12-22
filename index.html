@@ -81,7 +81,7 @@ li.l:last-child{border-bottom:0}
   body:not([data-menu="open"]) .item{justify-content:center;padding:0}
 }
 @media (prefers-reduced-motion:reduce){#menu{transition:none}}
-#recDlg[hidden],#delDlg[hidden],#nomeDlg[hidden],#catDlg[hidden]{display:none}
+#recDlg[hidden],#delDlg[hidden],#nomeDlg[hidden],#catDlg[hidden],#metaDlg[hidden]{display:none}
 .nomebtn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 #delDlg .sec{width:100%}
 .dlgF{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(74,21,32,.45)}
@@ -132,7 +132,7 @@ body.oc-mov [data-v="mov"] .vh,body.oc-cart [data-v="cartao"] .vh{filter:blur(8p
   <div class="card">
     <div class="duo">
       <div><span class="rot">Guardado</span><b id="pGuard" style="font-size:1.4rem"></b></div>
-      <div style="text-align:right"><span class="rot">Meta</span><b id="pMeta"></b></div>
+      <div style="text-align:right"><span class="rot">Meta</span><div><b id="pMeta"></b> <button class="sec" id="editMeta" type="button" style="min-height:30px;padding:0 10px;font-size:.8rem">Editar</button></div></div>
     </div>
     <div class="meta" aria-hidden="true"><i id="pBarra" style="width:0"></i></div>
     <div class="rot" id="pTxt"></div>
@@ -227,6 +227,12 @@ body.oc-mov [data-v="mov"] .vh,body.oc-cart [data-v="cartao"] .vh{filter:blur(8p
   <div><label for="catNome">Nome da categoria</label><input id="catNome" maxlength="30" autocomplete="off" required></div>
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="sec" id="catCan" type="button">Cancelar</button><button class="go" id="catOk" type="button" style="padding:0 18px">Salvar</button></div>
 </div></div>
+<div id="metaDlg" class="dlgF" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="metaT">
+  <h2 id="metaT" style="margin-top:0">Meta da poupança</h2>
+  <p class="rot" style="margin-top:0">Informe o valor que você quer juntar.</p>
+  <div><label for="metaIn">Meta (R$)</label><input id="metaIn" inputmode="decimal" placeholder="0,00" autocomplete="off" required></div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="sec" id="metaCan" type="button">Cancelar</button><button class="go" id="metaOk" type="button" style="padding:0 18px">Salvar</button></div>
+</div></div>
 <div id="recDlg" class="dlgF" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="recT">
   <h2 id="recT" style="margin-top:0">Repetir este lançamento</h2>
   <p class="rot" id="recP" style="margin-top:0">O valor só sai da conta na data de cada lançamento.</p>
@@ -283,7 +289,9 @@ let mes = hoje().slice(0,7);
 let tipo = 'D';
 
 const PKEY = 'controle-financeiro-poupanca-v1';
-const META = 20100;
+const MKEY = 'controle-financeiro-meta-v1';
+let META = 20100;
+try { const m = parseFloat(localStorage.getItem(MKEY)); if (m > 0) META = m; } catch (e) {}
 const LIMITE_FATURA = 800;
 const CKEY = 'controle-financeiro-cartao-v1';
 let cart = [];
@@ -438,6 +446,20 @@ $('fp').addEventListener('submit', e => {
   if (ptipo === 'R') { salvar(); render(); }
   renderP();
 });
+const MD = $('metaDlg');
+function fecharMeta() { MD.hidden = true; $('editMeta').focus(); }
+$('editMeta').onclick = () => { $('metaIn').value = String(META).replace('.', ','); MD.hidden = false; $('metaIn').focus(); $('metaIn').select(); };
+function salvarMeta() {
+  const v = parseFloat($('metaIn').value.replace(/\./g, '').replace(',', '.'));
+  if (!(v > 0)) { $('metaIn').focus(); return; }
+  META = Math.round(v * 100) / 100;
+  try { localStorage.setItem(MKEY, String(META)); } catch (e) {}
+  renderP(); fecharMeta();
+}
+$('metaCan').onclick = fecharMeta;
+$('metaOk').onclick = salvarMeta;
+$('metaIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); salvarMeta(); } else if (e.key === 'Escape') fecharMeta(); });
+MD.addEventListener('click', e => { if (e.target === MD) fecharMeta(); });
 $('pd').value = hoje();
 let ptipo = 'D';
 function setPTipo(t) {
