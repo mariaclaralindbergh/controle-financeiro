@@ -209,6 +209,7 @@ body.oc-mov [data-v="mov"] .vh,body.oc-cart [data-v="cartao"] .vh{filter:blur(8p
     <div class="row">
       <button class="sec" id="gera">Gerar backup</button>
       <button class="sec" id="rest">Restaurar backup</button>
+<button class="sec" id="zera" type="button" style="color:var(--out)">Zerar todos os dados</button>
     </div>
     <div id="msg" role="status"></div>
   </div>
@@ -469,6 +470,11 @@ setTipo('D');
 render();
 renderP();
 
+$('zera').onclick = () => {
+  if (!confirm('Apagar todos os lançamentos, cartão e poupança salvos neste navegador? Essa ação não pode ser desfeita.')) return;
+  tx = []; cart = []; pp = []; salvar(); salvarC(); salvarP(); render(); renderP();
+  $('msg').textContent = 'Dados zerados. O saldo começa em R$ 0,00.';
+};
 const SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 const OLHO = {
   on: SVG + '<path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6z"/><circle cx="12" cy="12" r="3"/></svg>',
