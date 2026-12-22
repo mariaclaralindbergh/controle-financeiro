@@ -81,7 +81,7 @@ li.l:last-child{border-bottom:0}
   body:not([data-menu="open"]) .item{justify-content:center;padding:0}
 }
 @media (prefers-reduced-motion:reduce){#menu{transition:none}}
-#recDlg[hidden],#delDlg[hidden],#nomeDlg[hidden],#catDlg[hidden],#metaDlg[hidden]{display:none}
+#recDlg[hidden],#delDlg[hidden],#nomeDlg[hidden],#catDlg[hidden],#metaDlg[hidden],#limDlg[hidden]{display:none}
 .nomebtn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 #delDlg .sec{width:100%}
 .dlgF{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(74,21,32,.45)}
@@ -175,7 +175,7 @@ body.oc-mov [data-v="mov"] .vh,body.oc-cart [data-v="cartao"] .vh{filter:blur(8p
   <div class="top" style="margin:28px 0 10px"><h2 style="margin:0">Cartão de crédito</h2><button class="nav" id="olhoC" type="button" aria-pressed="true" aria-label="Mostrar valores"></button></div>
   <div class="card">
     <span class="rot">Fatura de <span id="cFatMes"></span></span>
-    <div class="duo vh" style="align-items:flex-end"><div class="saldo" id="cTotal" style="font-size:2.1rem;margin:4px 0 6px"></div><div style="text-align:right"><span class="rot">Limite da fatura</span><b id="cLim"></b></div></div>
+    <div class="duo vh" style="align-items:flex-end"><div class="saldo" id="cTotal" style="font-size:2.1rem;margin:4px 0 6px"></div><div style="text-align:right"><span class="rot">Limite da fatura</span><div><b id="cLim"></b> <button class="sec" id="editLim" type="button" style="min-height:30px;padding:0 10px;font-size:.8rem">Editar</button></div></div></div>
     <div class="meta" aria-hidden="true"><i id="cBarra" style="width:0"></i></div>
     <div class="rot vh" id="cStatus"></div>
     <div class="row"><button class="go vh" id="cPagar" type="button" style="flex:1;padding:0 16px" disabled></button></div>
@@ -232,6 +232,12 @@ body.oc-mov [data-v="mov"] .vh,body.oc-cart [data-v="cartao"] .vh{filter:blur(8p
   <p class="rot" style="margin-top:0">Informe o valor que você quer juntar.</p>
   <div><label for="metaIn">Meta (R$)</label><input id="metaIn" inputmode="decimal" placeholder="0,00" autocomplete="off" required></div>
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="sec" id="metaCan" type="button">Cancelar</button><button class="go" id="metaOk" type="button" style="padding:0 18px">Salvar</button></div>
+</div></div>
+<div id="limDlg" class="dlgF" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="limT">
+  <h2 id="limT" style="margin-top:0">Limite da fatura</h2>
+  <p class="rot" style="margin-top:0">Informe o limite do seu cartão.</p>
+  <div><label for="limIn">Limite (R$)</label><input id="limIn" inputmode="decimal" placeholder="0,00" autocomplete="off" required></div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="sec" id="limCan" type="button">Cancelar</button><button class="go" id="limOk" type="button" style="padding:0 18px">Salvar</button></div>
 </div></div>
 <div id="recDlg" class="dlgF" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="recT">
   <h2 id="recT" style="margin-top:0">Repetir este lançamento</h2>
@@ -292,7 +298,9 @@ const PKEY = 'controle-financeiro-poupanca-v1';
 const MKEY = 'controle-financeiro-meta-v1';
 let META = 20100;
 try { const m = parseFloat(localStorage.getItem(MKEY)); if (m > 0) META = m; } catch (e) {}
-const LIMITE_FATURA = 800;
+let LIMITE_FATURA = 800;
+const LKEY = 'controle-financeiro-limite-v1';
+try { const l = parseFloat(localStorage.getItem(LKEY)); if (l > 0) LIMITE_FATURA = l; } catch (e) {}
 const CKEY = 'controle-financeiro-cartao-v1';
 let cart = [];
 try { const r = JSON.parse(localStorage.getItem(CKEY) || '[]'); if (Array.isArray(r)) cart = r; } catch (e) { cart = []; }
@@ -734,6 +742,20 @@ $('catOk').onclick = () => fecharCat(true);
 $('catCan').onclick = () => fecharCat(false);
 $('catNome').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fecharCat(true); } else if (e.key === 'Escape') fecharCat(false); });
 CATDLG.addEventListener('click', e => { if (e.target === CATDLG) fecharCat(false); });
+const LD = $('limDlg');
+function fecharLim() { LD.hidden = true; $('editLim').focus(); }
+$('editLim').onclick = () => { $('limIn').value = String(LIMITE_FATURA).replace('.', ','); LD.hidden = false; $('limIn').focus(); $('limIn').select(); };
+function salvarLim() {
+  const v = parseFloat($('limIn').value.replace(/\./g, '').replace(',', '.'));
+  if (!(v > 0)) { $('limIn').focus(); return; }
+  LIMITE_FATURA = Math.round(v * 100) / 100;
+  try { localStorage.setItem(LKEY, String(LIMITE_FATURA)); } catch (e) {}
+  renderC(); fecharLim();
+}
+$('limCan').onclick = fecharLim;
+$('limOk').onclick = salvarLim;
+$('limIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); salvarLim(); } else if (e.key === 'Escape') fecharLim(); });
+LD.addEventListener('click', e => { if (e.target === LD) fecharLim(); });
 $('cPagar').onclick = () => {
   const { resta } = resumoFatura();
   if (!(resta > 0)) return;
