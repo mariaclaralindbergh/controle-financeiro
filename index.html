@@ -98,6 +98,7 @@ body.oc-mov [data-v="mov"] .vh,body.oc-cart [data-v="cartao"] .vh{filter:blur(8p
   <button class="item" type="button" data-go="mov"><span class="ic">💸</span><span class="lbl">Movimentação</span></button>
   <button class="item" type="button" data-go="cartao"><span class="ic">💳</span><span class="lbl">Cartão</span></button>
   <button class="item" type="button" data-go="poup"><span class="ic">🐷</span><span class="lbl">Poupança</span></button>
+  <button class="item" type="button" data-go="backup" style="margin-top:auto"><span class="ic">💾</span><span class="lbl">Backup</span></button>
 </nav>
 <main>
   <div class="top">
@@ -201,7 +202,7 @@ body.oc-mov [data-v="mov"] .vh,body.oc-cart [data-v="cartao"] .vh{filter:blur(8p
   <h2>Despesas por categoria</h2>
   <div class="card vh" id="cats"></div>
   </div>
-  <div data-v="inicio">
+  <div data-v="backup">
   <h2>Backup dos dados</h2>
   <div class="card">
     <p class="rot" style="margin-top:0">Seus dados ficam salvos apenas neste navegador. Gere um backup e guarde o texto em um lugar seguro; para restaurar, cole-o aqui.</p>
@@ -544,8 +545,8 @@ function menu(aberto) {
   $('abre').setAttribute('aria-expanded', aberto);
 }
 function irPara(v) {
-  document.querySelectorAll('[data-v]').forEach(el => { el.hidden = v !== 'inicio' && el.dataset.v !== v; });
-  document.querySelector('.mes').style.display = v === 'poup' ? 'none' : '';
+  document.querySelectorAll('[data-v]').forEach(el => { el.hidden = v === 'inicio' ? el.dataset.v === 'backup' : el.dataset.v !== v; });
+  document.querySelector('.mes').style.display = (v === 'poup' || v === 'backup') ? 'none' : '';
   document.querySelectorAll('.item').forEach(b => {
     if (b.dataset.go === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
