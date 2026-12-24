@@ -87,7 +87,7 @@ li.l:last-child{border-bottom:0}
 .dlgF{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(74,21,32,.45)}
 .dlg{width:min(100%,400px);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 14px 40px rgba(74,21,32,.25)}
 .vh{transition:filter .15s}
-body.oc-mov [data-v="mov"] .vh,body.oc-cart [data-v="cartao"] .vh{filter:blur(8px);user-select:none}
+.vh{user-select:none}
 </style>
 </head>
 <body>
@@ -293,6 +293,7 @@ try { const r = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray
 const salvar = () => { try { localStorage.setItem(KEY, JSON.stringify(tx)); } catch (e) {} };
 
 let mes = hoje().slice(0,7);
+let ocM = false, ocC = false;
 let tipo = 'D';
 
 const PKEY = 'controle-financeiro-poupanca-v1';
@@ -521,7 +522,19 @@ function mostrarP(v) {
 $('olho').onclick = () => mostrarP(cardP.hidden);
 mostrarP(false);
 
-let ocM = true, ocC = true;
+function mascara() {
+  const R = /R\$\s?[\d.]+,\d{2}/g;
+  if (ocM) {
+    ['saldo', 'sCC', 'sCA', 'rec', 'des'].forEach(i => $(i).textContent = '---');
+    document.querySelectorAll('#lista .v, #cats .cat > div > span:last-child').forEach(e => e.textContent = '---');
+  }
+  if (ocC) {
+    ['cTotal', 'cLim'].forEach(i => $(i).textContent = '---');
+    document.querySelectorAll('#cLista .v').forEach(e => e.textContent = '---');
+    $('cStatus').textContent = $('cStatus').textContent.replace(R, '---');
+    $('cPagar').textContent = $('cPagar').textContent.replace(R, '---');
+  }
+}
 function olhoSet(btn, oc) {
   btn.setAttribute('aria-pressed', oc);
   btn.setAttribute('aria-label', oc ? 'Mostrar valores' : 'Ocultar valores');
@@ -532,6 +545,7 @@ function aplicaOc() {
   document.body.classList.toggle('oc-cart', ocC);
   olhoSet($('olhoM'), ocM);
   olhoSet($('olhoC'), ocC);
+  render();
 }
 $('olhoM').onclick = () => { ocM = !ocM; aplicaOc(); };
 $('olhoC').onclick = () => { ocC = !ocC; aplicaOc(); };
@@ -660,6 +674,7 @@ function renderC() {
       <div class="v out">${brl(t.valor)}</div>
       <button class="x" data-g="${t.gid}" aria-label="Excluir compra">×</button>
     </li>`).join('') : '<p class="vazio">Nenhuma compra nesta fatura. Registre a primeira acima.</p>';
+  mascara();
 }
 $('cLista').addEventListener('click', e => {
   const b = e.target.closest('.x');
